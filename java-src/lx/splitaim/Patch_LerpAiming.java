@@ -29,10 +29,9 @@ public class Patch_LerpAiming {
 
     @Patch.OnExit
     public static void onExit(@Patch.Argument(value = 0, readOnly = true) IsoPlayer player,
-                              @Patch.Argument(value = 1, readOnly = true) Vector2 src,
                               @Patch.Argument(value = 4, readOnly = true) float centerX,
                               @Patch.Argument(value = 5, readOnly = true) float centerY,
                               @Patch.Argument(value = 7, readOnly = true) Vector2 outResult) {
-        AimLogic.onExit(player, src, centerX, centerY, outResult);
+        AimLogic.onExit(player, centerX, centerY, outResult);
     }
 }

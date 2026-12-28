@@ -18,13 +18,13 @@ description=[b]Load it AFTER[/b] ZombieBuddy.
 description=[b]Do not enable together with[/b] Controller Aim Assist (B42).
 description=[b]!![/b] First launch: ZombieBuddy asks you to approve this mod's JAR by its SHA-256 before loading it. That is normal - tick remember so it stops asking.
 description=[b]Install:[/b] Subscribe, then enable it under Mods in the main menu. In split-screen, enabling it once covers every player.
-description=[b]Options:[/b] Options → MODS → [b]LX Split Aim[/b]. Master switch, lock-on (cone, speed, floors up/down, head targeting, marker), soft-snap strengths, hitbox zones, recenter resistance and stick curve.
+description=[b]Options:[/b] Options → MODS → [b]LX Split Aim[/b]. A profile per player (Off, Soft, Normal, Strong, Custom), plus lock-on, floors up/down, head targeting, marker and every strength as a slider.
 description=[b]License:[/b] MIT, inherited from the mod this forks. Free for any use; keep the copyright notice.
 description=[b]Full details in English, Spanish and Russian:[/b] [url=https://github.com/litoxperaloca/LX_SplitAim]GitHub[/url]
 description=
 description=[hr][/hr]
 description=[h2]Español[/h2]
-description=Asistencia de apuntado con mando (controller, gamepad) y fijado de blanco estilo B41 para Project Zomboid Build 42 (B42), para cada jugador en pantalla dividida (splitscreen, split screen, coop local). Volve a dispararle a los zombis en el suelo.
+description=Asistencia de apuntado con mando (controller, gamepad) y fijado de blanco estilo B41 para Project Zomboid Build 42 (B42), para cada jugador en pantalla dividida (splitscreen, split screen, coop local). Volvé a dispararle a los zombis en el suelo.
 description=La B42 dejó el disparo con mando casi imposible. Esto se lo devuelve - para los 4 jugadores en pantalla dividida a la vez.
 description=
 description=[h2]Qué hace[/h2]
@@ -38,9 +38,9 @@ description=[/list]
 description=[b]Requiere:[/b] [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3619862853]ZombieBuddy[/url]
 description=[b]Cargá este DESPUÉS de[/b] ZombieBuddy.
 description=[b]No lo actives junto con[/b] Controller Aim Assist (B42).
-description=[b]!![/b] Primer arranque: ZombieBuddy te pide aprobar el JAR de este mod por su SHA-256 antes de cargarlo. Es normal, tilda recordar para que no pregunte mas.
+description=[b]!![/b] Primer arranque: ZombieBuddy te pide aprobar el JAR de este mod por su SHA-256 antes de cargarlo. Es normal, tildá recordar para que no pregunte más.
 description=[b]Instalación:[/b] Suscribite y activalo en Mods, en el menú principal. En pantalla dividida, con activarlo una vez alcanza para todos.
-description=[b]Opciones:[/b] Opciones → MODS → [b]LX Split Aim[/b].
+description=[b]Opciones:[/b] Opciones → MODS → [b]LX Split Aim[/b]. Un perfil por jugador.
 description=[b]Licencia:[/b] MIT, heredada del mod del que es fork. Libre para cualquier uso; conservá el aviso de copyright.
 description=[b]Detalle completo en inglés, español y ruso:[/b] [url=https://github.com/litoxperaloca/LX_SplitAim]GitHub[/url]
 description=

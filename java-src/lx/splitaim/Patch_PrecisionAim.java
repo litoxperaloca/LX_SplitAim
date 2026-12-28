@@ -23,13 +23,13 @@ public class Patch_PrecisionAim {
 
     public static boolean shouldForce(CharacterInputComponent component) {
         try {
-            if (!AimState.applyOverride || component == null) return false;
+            if (component == null) return false;
             ECSEntity entity = component.getECSOwnerEntity();
             if (!(entity instanceof IsoPlayer)) return false;
             IsoPlayer player = (IsoPlayer) entity;
             if (!player.isLocal()) return false;
             int p = AimState.idx(player.getIndex());
-            return p >= 0 && AimState.aimGranted[p] && !AimState.suppressed[p];
+            return p >= 0 && AimState.tuning[p].enabled && AimState.aimGranted[p] && !AimState.suppressed[p];
         } catch (Throwable t) {
             return false;
         }

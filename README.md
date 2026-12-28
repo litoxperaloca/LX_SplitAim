@@ -6,7 +6,7 @@
 
 > B42 made shooting with a gamepad nearly impossible. This gives it back — for all 4 split-screen players at once.
 
-`Project Zomboid B42.21+` · `v1.0.0` · `MIT`
+`Project Zomboid B42.21+` · `v1.1.0` · `MIT`
 
 [English](#english) · [Español](#español) · [Русский](#русский)
 
@@ -59,7 +59,7 @@ Subscribe on the Workshop page. Steam downloads it; then start Project Zomboid, 
 
 ### Options
 
-Options → MODS → **LX Split Aim**. Master switch, lock-on (cone, speed, floors up/down, head targeting, marker), soft-snap strengths, hitbox zones, recenter resistance and stick curve.
+Options → MODS → **LX Split Aim**. Each player has a profile: Off, Soft, Normal, Strong or Custom. Custom uses the sliders below it: lock-on cone and speed, soft-snap strengths, hitbox zones, recenter resistance and stick curve. Master switch, lock-on, head targeting, floors up/down and marker are shared by everyone.
 
 ### Notes
 
@@ -144,13 +144,13 @@ alcanza para todos los jugadores.
 
 ### Opciones
 
-Opciones → MODS → **LX Split Aim**. Interruptor general, fijado de blanco (cono, velocidad, pisos arriba/abajo, apuntar a la cabeza, marcador), fuerzas de asistencia suave, zonas de impacto, resistencia al recentrado y curva del stick.
+Opciones → MODS → **LX Split Aim**. Cada jugador tiene un perfil: Apagado, Suave, Normal, Fuerte o A medida. «A medida» usa los controles de más abajo: cono y velocidad de fijado, fuerzas de asistencia suave, zonas de impacto, resistencia al recentrado y curva del stick. El interruptor general, el fijado, apuntar a la cabeza, los pisos y el marcador son comunes a todos.
 
 ### Notas
 
 - La B42 vanilla sigue pidiendo mantener el gatillo de apuntar. Este mod no cambia eso — cambia a dónde va el retículo una vez que estás apuntando.
 - **No** lo actives junto con el Controller Aim Assist (B42) original. Parchean lo mismo; el `mod.info` los marca incompatibles.
-- Necesita [ZombieBuddy](https://steamcommunity.com/sharedfiles/filedetails/?id=3619862853) 2.3.0+. La primera vez que arranques con el, ZombieBuddy muestra un dialogo con el JAR de este mod y su SHA-256, y no carga nada hasta que lo apruebes: eso es ZombieBuddy haciendo su trabajo, no un error. Tilda recordar para que no pregunte mas. Si usas ZombieBuddy con policy=deny-new, aprobalo ahi primero o el JAR se saltea en silencio.
+- Necesita [ZombieBuddy](https://steamcommunity.com/sharedfiles/filedetails/?id=3619862853) 2.3.0+. La primera vez que arranques con él, ZombieBuddy muestra un diálogo con el JAR de este mod y su SHA-256, y no carga nada hasta que lo apruebes: eso es ZombieBuddy haciendo su trabajo, no un error. Tildá recordar para que no pregunte más. Si usás ZombieBuddy con policy=deny-new, aprobalo ahí primero o el JAR se saltea en silencio.
 
 ### Créditos
 
@@ -174,8 +174,8 @@ Si estos mods te arreglaron el coop, podés invitarme un café — [![ko-fi](htt
 - [LX Split-Screen Skills Boost](https://github.com/litoxperaloca/LX_SPLITSCREEN_SKILLS_IMPROVE) — Un piso de habilidades configurable por personaje local.
 - [LX Theodore Split-Screen Fix](https://github.com/litoxperaloca/LX_TheodoreSplit) — Theodore, el NPC familiar, reacciona a todos los jugadores locales y anda con mando.
 - [LX NPC Bases Split-Screen Fix](https://github.com/litoxperaloca/LX_NPCBasesSplit) — Los asentamientos de bandidos se abren en tu mitad de pantalla, andan con mando, y siguen apareciendo mientras viajas.
-- [LX HydeCo Underground Split-Screen Fix](https://github.com/litoxperaloca/LX_HydeCoSplit) — Cada jugador tiene su propio panel de respiracion bajo tierra, abierto y manejado con su propio mando.
-- [LX Heli Pack Split-Screen Fix](https://github.com/litoxperaloca/LX_HeliPackSplit) — Los dos jugadores pueden volar los helicopteros, cada uno con su mando y control analogico.
+- [LX HydeCo Underground Split-Screen Fix](https://github.com/litoxperaloca/LX_HydeCoSplit) — Cada jugador tiene su propio panel de respiración bajo tierra, abierto y manejado con su propio mando.
+- [LX Heli Pack Split-Screen Fix](https://github.com/litoxperaloca/LX_HeliPackSplit) — Los dos jugadores pueden volar los helicópteros, cada uno con su mando y control analógico.
 
 ---
 
@@ -229,7 +229,7 @@ B42 продолжает улучшать поддержку контролле�
 
 ### Настройки
 
-Настройки → МОДЫ → **LX Split Aim**. Главный переключатель, захват цели (угол, скорость, этажи вверх и вниз, прицеливание в голову, маркер), силы мягкого довода, зоны попадания, сопротивление возврату в центр и кривая стика.
+Настройки → МОДЫ → **LX Split Aim**. У каждого игрока свой профиль: выключено, слабая, обычная, сильная или своя настройка. «Своя настройка» использует ползунки ниже: угол и скорость захвата, силы мягкого довода, зоны попадания, сопротивление возврату в центр и кривую стика. Главный переключатель, захват, прицеливание в голову, этажи и маркер общие для всех.
 
 ### Примечания
 
