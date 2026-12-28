@@ -55,6 +55,8 @@ public final class AimLogic {
         int p = AimState.idx(player.getIndex());
         if (p < 0) return false;
         AimState.beginFrame(p);
+        AimState.stickScreenX[p] = targetX;
+        AimState.stickScreenY[p] = targetY;
         try {
             return onEnterImpl(p, mode, player, src, targetX, targetY, centerX, centerY);
         } catch (Throwable t) {

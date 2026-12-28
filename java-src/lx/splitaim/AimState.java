@@ -36,6 +36,9 @@ public final class AimState {
     public static final boolean[] pendingLock = new boolean[MAX_PLAYERS];
     public static final float[] lockScreenX = new float[MAX_PLAYERS];
     public static final float[] lockScreenY = new float[MAX_PLAYERS];
+    // punto que marca el stick segun el juego (AimingReticle), antes de cualquier ayuda y en cualquier modo de punteria
+    public static final float[] stickScreenX = {Float.NaN, Float.NaN, Float.NaN, Float.NaN};
+    public static final float[] stickScreenY = {Float.NaN, Float.NaN, Float.NaN, Float.NaN};
 
     private static int[] filled(int v) {
         int[] a = new int[MAX_PLAYERS];
@@ -65,7 +68,7 @@ public final class AimState {
 
     // ======================= API Lua (globales) =======================
     // Los numeros llegan desde Lua como double: se castean aca.
-    // lxsa_isLocked y lxsa_getLockScreenX/Y las usa tambien LX_GunworksSplit.
+    // lxsa_isLocked, lxsa_getLockScreenX/Y y lxsa_getStickScreenX/Y las usa tambien LX_GunworksSplit.
 
     @LuaMethod(name = "lxsa_isLoaded", global = true)
     public static boolean isLoaded() { return true; }
@@ -108,5 +111,18 @@ public final class AimState {
     public static double getLockScreenY(double player) {
         int p = idx(player);
         return p >= 0 ? lockScreenY[p] : Double.NaN;
+    }
+
+    /** Relativo a la mitad de pantalla del jugador, como getLockScreenX. NaN si todavia no apunto con mando. */
+    @LuaMethod(name = "lxsa_getStickScreenX", global = true)
+    public static double getStickScreenX(double player) {
+        int p = idx(player);
+        return p >= 0 ? stickScreenX[p] : Double.NaN;
+    }
+
+    @LuaMethod(name = "lxsa_getStickScreenY", global = true)
+    public static double getStickScreenY(double player) {
+        int p = idx(player);
+        return p >= 0 ? stickScreenY[p] : Double.NaN;
     }
 }

@@ -20,6 +20,7 @@ All notable changes to **LX Split Aim**.
 
 - Line of sight, the most expensive check, now runs only on the zombie that would be picked.
 - Player settings are separate in Java. Unused functions are gone: options now go through a single one, `lxsa_set`.
+- Other mods can read where the stick points on screen (`lxsa_getStickScreenX/Y`), straight from the game. LX Gunworks Split-Screen uses it.
 
 ## v1.0.0
 
