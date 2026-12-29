@@ -16,6 +16,7 @@ local M = LXSplitAim
 
 M.Config = M.Config or { STICK_DEAD_ZONE = 0.18 }
 M.active = M.active or {}      -- [playerNum] = true/false
+M.enabled = M.enabled or {}    -- [playerNum] = perfil distinto de "Apagado" (lo escribe LXSplitAim_Options)
 M.javaOk = false
 
 local function javaFn(name)
@@ -103,7 +104,7 @@ local function onPlayerUpdate(player)
     local playerNum = player:getPlayerNum()
     if playerNum == nil or playerNum < 0 or playerNum > 3 then return end
 
-    local id = joypadId(playerNum)
+    local id = M.enabled[playerNum] ~= false and joypadId(playerNum) or nil
     if not id then
         callJava("lxsa_setSuppressed", playerNum, false)
         if M.active[playerNum] then setActive(player, playerNum, false) end
@@ -149,7 +150,7 @@ end
 local function onGameStart()
     M.javaOk = javaFn("lxsa_isLoaded") ~= nil
     if not M.javaOk then
-        print("[LX_SplitAim] AVISO: la parte Java no esta cargada (ZombieBuddy no aprobo/cargo LX_SplitAim). El aim assist queda inactivo.")
+        print("[LX_SplitAim] AVISO: ZombieBuddy no cargo la parte Java de LX_SplitAim. El aim assist queda inactivo.")
     else
         print("[LX_SplitAim] Java OK - aim assist por jugador activo.")
     end
@@ -165,6 +166,12 @@ local function onPlayerDeath(player)
         callJava("lxsa_setAimGranted", n, false)
     end
 end
+
+-- Sin la parte Java las opciones se ven pero no hacen nada: que no quede solo en console.txt.
+require("LXSA_Notice").register(function()
+    if javaFn("lxsa_isLoaded") then return {} end
+    return { getText("UI_LXSA_no_java") }
+end)
 
 Events.OnGameStart.Add(onGameStart)
 Events.OnPlayerUpdate.Add(onPlayerUpdate)

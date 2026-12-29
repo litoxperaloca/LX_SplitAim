@@ -47,9 +47,7 @@ end
 local instance, added = nil, false
 
 local function wanted()
-    if not lxsa_getShowLockMarker or not lxsa_isLocked then return false end
-    local ok, show = pcall(lxsa_getShowLockMarker)
-    if not ok or not show then return false end
+    if not lxsa_isLocked or not LXSplitAim or LXSplitAim.showMarker == false then return false end
     for p = 0, 3 do
         if lxsa_isLocked(p) then return true end
     end

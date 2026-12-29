@@ -3,10 +3,8 @@ package lx.splitaim;
 import java.util.ArrayList;
 
 import zombie.CombatManager;
-import zombie.GameTime;
 import zombie.characters.IsoPlayer;
 import zombie.characters.IsoZombie;
-import zombie.inventory.InventoryItem;
 import zombie.inventory.types.HandWeapon;
 import zombie.iso.IsoCamera;
 import zombie.iso.IsoCell;
@@ -45,8 +43,10 @@ public final class AimLogic {
     private static int errors = 0;
     private static boolean disabledByErrors = false;
 
-    // limites razonables para el rendimiento (PC modesta)
-    private static final int MAX_CANDIDATES_SCAN = 400;
+    // La lista de zombies se recorre entera con cuentas baratas; huesos y linea de vision, que son lo
+    // caro, solo para los mas cercanos dentro del cono. Antes se miraban los primeros 400 de la lista,
+    // que no esta ordenada: en una horda podia quedar afuera el que tenias encima.
+    private static final Nearest<IsoZombie> near = new Nearest<>(128);
 
     // ------------------------------------------------------------------ onEnter
     public static boolean onEnter(AimingMode mode, IsoPlayer player, Vector2 src, float targetX, float targetY,
@@ -54,288 +54,248 @@ public final class AimLogic {
         if (disabledByErrors || player == null) return false;
         int p = AimState.idx(player.getIndex());
         if (p < 0) return false;
-        AimState.inZone[p] = false;
-        AimState.inHead[p] = false;
-        AimState.tracking[p] = false;
-        AimState.aiming[p] = false;
-        AimState.pendingTrack[p] = false;
-        AimState.pendingLock[p] = false;
+        AimState.beginFrame(p);
+        AimState.stickScreenX[p] = targetX;
+        AimState.stickScreenY[p] = targetY;
         try {
             return onEnterImpl(p, mode, player, src, targetX, targetY, centerX, centerY);
         } catch (Throwable t) {
             fail("onEnter", t);
             AimState.resetPlayer(p);
             return false;
+        } finally {
+            near.clear();
         }
     }
 
     private static boolean onEnterImpl(int p, AimingMode mode, IsoPlayer player, Vector2 src, float targetX, float targetY,
                                        float centerX, float centerY) {
-        if (!AimState.applyOverride || AimState.suppressed[p] || mode == null || src == null) {
-            AimState.lockId[p] = -1;
-            return false;
-        }
+        Tuning tune = AimState.tuning[p];
         // solo modo preciso con arma a distancia (en los modos "fixed" vanilla ignora el target)
-        if (mode.fixedAtMinDistance || !mode.name().startsWith("RANGED")) {
+        if (!tune.enabled || AimState.suppressed[p] || mode == null || src == null
+                || mode.fixedAtMinDistance || !mode.name().startsWith("RANGED")
+                || !(player.getPrimaryHandItem() instanceof HandWeapon weapon) || !weapon.isRanged()) {
             AimState.lockId[p] = -1;
             return false;
         }
-        InventoryItem item = player.getPrimaryHandItem();
-        if (!(item instanceof HandWeapon)) { AimState.lockId[p] = -1; return false; }
-        HandWeapon weapon = (HandWeapon) item;
-        if (!weapon.isRanged()) { AimState.lockId[p] = -1; return false; }
 
         AimState.aiming[p] = true;
+        // lerpAiming recibe el MISMO Vector2 como origen y como resultado: en onExit el origen ya se perdio
+        AimState.srcX[p] = src.x;
+        AimState.srcY[p] = src.y;
 
         // ---- curva polar del stick (1.0 = vanilla) ----
         float tx = targetX;
         float ty = targetY;
-        float curve = AimState.stickCurve;
-        if (curve < 0.999F || curve > 1.001F) {
+        if (tune.curve < 0.999F || tune.curve > 1.001F) {
             float hx = Math.max(1F, centerX);
             float hy = Math.max(1F, centerY);
             float ax = (tx - centerX) / hx;
             float ay = (ty - centerY) / hy;
             float r = (float) Math.sqrt(ax * ax + ay * ay);
             if (r > 1.0E-4F) {
-                float rc = (float) Math.pow(Math.min(r, 1.5F), curve);
-                float s = rc / r;
+                float s = (float) Math.pow(Math.min(r, 1.5F), tune.curve) / r;
                 tx = centerX + ax * s * hx;
                 ty = centerY + ay * s * hy;
             }
         }
+        outTargetX = tx;
+        outTargetY = ty;
         boolean changed = (tx != targetX) || (ty != targetY);
 
         IsoCell cell = player.getCell();
-        if (cell == null) { outTargetX = tx; outTargetY = ty; return changed; }
-        ArrayList<IsoZombie> list = cell.getZombieList();
-        if (list == null || list.isEmpty()) {
+        ArrayList<IsoZombie> list = cell == null ? null : cell.getZombieList();
+        PlayerCamera cam = IsoCamera.cameras[p];
+        if (list == null || list.isEmpty() || cam == null) {
             AimState.lockId[p] = -1;
             AimState.stickyId[p] = -1;
-            outTargetX = tx; outTargetY = ty;
             return changed;
         }
 
-        PlayerCamera cam = IsoCamera.cameras[p];
-        if (cam == null) { outTargetX = tx; outTargetY = ty; return changed; }
-        float zoom = cam.zoom <= 0F ? 1F : cam.zoom;
+        float range = Math.max(1F, weapon.getMaxRange() * weapon.getRangeMod(player));
+        if (tune.lockOn && lockOn(p, tune, player, list, cam, range, tx - centerX, ty - centerY, centerX, centerY)) return true;
+        AimState.lockId[p] = -1;
+        return softSnap(p, tune, player, list, cam, range, tx, ty) || changed;
+    }
+
+    /** Lock-on estilo B41: el blanco mas alineado con el stick. dx, dy: hacia donde apunta el stick. */
+    private static boolean lockOn(int p, Tuning tune, IsoPlayer player, ArrayList<IsoZombie> list, PlayerCamera cam,
+                                  float range, float dx, float dy, float centerX, float centerY) {
+        float mag = (float) Math.sqrt(dx * dx + dy * dy);
+        if (mag / Math.max(1F, Math.min(centerX, centerY)) < 0.08F) return false;
+        float dirX = dx / mag;
+        float dirY = dy / mag;
+        double cone = Math.toRadians(tune.lockCone);
+        float cosCone = (float) Math.cos(cone);
+        float cosKeep = (float) Math.cos(Math.min(Math.PI / 2.2, cone * 1.6));
+        float zoom = zoomOf(cam);
         float vpW = IsoCamera.getScreenWidth(p);
         float vpH = IsoCamera.getScreenHeight(p);
-
-        float range = weapon.getMaxRange() * weapon.getRangeMod(player);
-        if (range < 1F) range = 1F;
-        float range2 = range * range;
         float px = player.getX();
         float py = player.getY();
         float pz = player.getZ();
+        float range2 = range * range;
+        int prevLock = AimState.lockId[p];
 
-        // ================= LOCK-ON (estilo B41) =================
-        if (AimState.lockOn) {
-            float dx = tx - centerX;
-            float dy = ty - centerY;
-            float mag = (float) Math.sqrt(dx * dx + dy * dy);
-            float half = Math.max(1F, Math.min(centerX, centerY));
-            if (mag / half >= 0.08F) {
-                float dirX = dx / mag;
-                float dirY = dy / mag;
-                double coneRad = Math.toRadians(AimState.lockConeDeg);
-                float cosCone = (float) Math.cos(coneRad);
-                float cosKeep = (float) Math.cos(Math.min(Math.PI / 2.2, coneRad * 1.6));
-                int prevLock = AimState.lockId[p];
-
-                IsoZombie best = null;
-                float bestScore = Float.MAX_VALUE;
-                float bestSX = 0F, bestSY = 0F;
-                int n = Math.min(list.size(), MAX_CANDIDATES_SCAN);
-                for (int i = 0; i < n; ++i) {
-                    IsoZombie z = list.get(i);
-                    if (!isValidTarget(z)) continue;
-                    float dzLevels = Math.abs(z.getZ() - pz);
-                    if (dzLevels > AimState.lockMaxLevels) continue;
-                    float ddx = z.getX() - px;
-                    float ddy = z.getY() - py;
-                    float d2 = ddx * ddx + ddy * ddy;
-                    if (d2 > range2 || d2 < 0.04F) continue;
-                    // prefiltro barato con la posicion de los pies
-                    float fx = toScreenX(cam, zoom, z.getX(), z.getY(), z.getZ());
-                    float fy = toScreenY(cam, zoom, z.getX(), z.getY(), z.getZ());
-                    float vx = fx - centerX;
-                    float vy = fy - centerY;
-                    float vl = (float) Math.sqrt(vx * vx + vy * vy);
-                    boolean sticky = z.getID() == prevLock;
-                    float cosA = vl < 4F ? 1F : (vx * dirX + vy * dirY) / vl;
-                    if (cosA < (sticky ? cosKeep : cosCone) - 0.15F) continue;
-                    if (!player.CanSee(z)) continue;
-                    // punto de impacto 3D (torso / cabeza / cuerpo tirado)
-                    if (!aimPoint(z, bone1)) continue;
-                    float sx = toScreenX(cam, zoom, bone1.x, bone1.y, bone1.z);
-                    float sy = toScreenY(cam, zoom, bone1.x, bone1.y, bone1.z);
-                    if (sx < 0F || sy < 0F || sx > vpW || sy > vpH) continue;
-                    vx = sx - centerX;
-                    vy = sy - centerY;
-                    vl = (float) Math.sqrt(vx * vx + vy * vy);
-                    cosA = vl < 4F ? 1F : (vx * dirX + vy * dirY) / vl;
-                    if (cosA < (sticky ? cosKeep : cosCone)) continue;
-                    float ang = (float) Math.acos(Math.max(-1F, Math.min(1F, cosA)));
-                    float distN = (float) Math.sqrt(d2) / range;
-                    float score = ang + 0.45F * distN;
-                    if (sticky) score *= 0.55F;
-                    if (score < bestScore) {
-                        bestScore = score;
-                        best = z;
-                        bestSX = sx;
-                        bestSY = sy;
-                    }
-                }
-                if (best != null) {
-                    AimState.lockId[p] = best.getID();
-                    AimState.stickyId[p] = best.getID();
-                    AimState.lockScreenX[p] = bestSX;
-                    AimState.lockScreenY[p] = bestSY;
-                    AimState.pendingLock[p] = true;
-                    AimState.inZone[p] = true;
-                    AimState.inHead[p] = AimState.lockHead;
-                    outTargetX = bestSX;
-                    outTargetY = bestSY;
-                    return true;
-                }
-            }
-            AimState.lockId[p] = -1;
+        // 1) toda la lista, con la posicion de los pies
+        for (int i = 0, n = list.size(); i < n; ++i) {
+            IsoZombie z = list.get(i);
+            if (z == null) continue;
+            float x = z.getX();
+            float y = z.getY();
+            float h = z.getZ();
+            float d2 = (x - px) * (x - px) + (y - py) * (y - py);
+            if (d2 > range2 || d2 < 0.04F || Math.abs(h - pz) > tune.maxLevels) continue;
+            boolean sticky = z.getID() == prevLock;
+            float feetX = toScreenX(cam, zoom, x, y, h);
+            float feetY = toScreenY(cam, zoom, x, y, h);
+            if (feetX < -64F || feetX > vpW + 64F || feetY < -64F || feetY > vpH + 256F) continue; // el torso queda mas arriba
+            float cosA = cosTo(feetX - centerX, feetY - centerY, dirX, dirY);
+            if (cosA < (sticky ? cosKeep : cosCone) - 0.15F || !isValidTarget(z)) continue;
+            near.offer(z, sticky ? -1F : d2); // el que ya estaba fijado siempre entra
         }
 
-        // ================= SOFT-SNAP (zonas del mod original) =================
-        float srcX = src.x;
-        float srcY = src.y;
-        int stickyPrev = AimState.stickyId[p];
-        IsoZombie hit = null;
-        boolean hitHead = false;
-        float trackDX = 0F, trackDY = 0F;
-        boolean hasTrack = false;
-        int n = Math.min(list.size(), MAX_CANDIDATES_SCAN);
-        for (int i = 0; i < n; ++i) {
-            IsoZombie z = list.get(i);
-            if (!isValidTarget(z)) continue;
-            if (Math.abs(z.getZ() - pz) > 3.3F) continue;
+        // 2) los mas cercanos, con el punto de impacto 3D (torso / cabeza / cuerpo tirado)
+        IsoZombie best = null;
+        float bestScore = Float.MAX_VALUE;
+        float bestSX = 0F;
+        float bestSY = 0F;
+        for (int i = 0, n = near.size(); i < n; ++i) {
+            IsoZombie z = near.get(i);
+            aimPoint(z, tune.lockHead, bone1);
+            float sx = toScreenX(cam, zoom, bone1.x, bone1.y, bone1.z);
+            float sy = toScreenY(cam, zoom, bone1.x, bone1.y, bone1.z);
+            if (sx < 0F || sy < 0F || sx > vpW || sy > vpH) continue;
+            boolean sticky = z.getID() == prevLock;
+            float cosA = cosTo(sx - centerX, sy - centerY, dirX, dirY);
+            if (cosA < (sticky ? cosKeep : cosCone)) continue;
             float ddx = z.getX() - px;
             float ddy = z.getY() - py;
-            if (ddx * ddx + ddy * ddy > range2) continue;
-            float zx = z.getX(), zy = z.getY(), zz = z.getZ();
-            float anchorX = toScreenX(cam, zoom, zx, zy, zz);
-            float anchorY = toScreenY(cam, zoom, zx, zy, zz);
-            if (anchorX < -64F || anchorY < -64F || anchorX > vpW + 64F || anchorY > vpH + 64F) continue;
-            if (!player.CanSee(z)) continue;
+            float score = (float) Math.acos(Math.max(-1F, Math.min(1F, cosA)))
+                    + 0.45F * (float) Math.sqrt(ddx * ddx + ddy * ddy) / range;
+            if (sticky) score *= 0.55F;
+            // la linea de vision es lo mas caro: solo si ademas seria el elegido
+            if (score >= bestScore || !player.CanSee(z)) continue;
+            bestScore = score;
+            best = z;
+            bestSX = sx;
+            bestSY = sy;
+        }
+        if (best == null) return false;
+        AimState.lockId[p] = best.getID();
+        AimState.stickyId[p] = best.getID();
+        AimState.lockScreenX[p] = bestSX;
+        AimState.lockScreenY[p] = bestSY;
+        AimState.pendingLock[p] = true;
+        outTargetX = bestSX;
+        outTargetY = bestSY;
+        return true;
+    }
+
+    /** Soft-snap (zonas del mod original): frena el reticulo cuando esta sobre un zombie. */
+    private static boolean softSnap(int p, Tuning tune, IsoPlayer player, ArrayList<IsoZombie> list, PlayerCamera cam,
+                                    float range, float tx, float ty) {
+        float srcX = AimState.srcX[p];
+        float srcY = AimState.srcY[p];
+        float zoom = zoomOf(cam);
+        float px = player.getX();
+        float py = player.getY();
+        float pz = player.getZ();
+        float range2 = range * range;
+        int prevSticky = AimState.stickyId[p];
+        IsoZombie hit = null;
+        boolean hitHead = false;
+        float hitD2 = Float.MAX_VALUE;
+        for (int i = 0, n = list.size(); i < n; ++i) {
+            IsoZombie z = list.get(i);
+            if (z == null) continue;
+            float x = z.getX();
+            float y = z.getY();
+            float h = z.getZ();
+            float d2 = (x - px) * (x - px) + (y - py) * (y - py);
+            if (d2 > range2 || Math.abs(h - pz) > tune.maxLevels) continue;
+            boolean sticky = z.getID() == prevSticky;
+            if (!sticky && d2 >= hitD2) continue; // con zonas superpuestas gana el mas cercano
+            float anchorX = toScreenX(cam, zoom, x, y, h);
+            float anchorY = toScreenY(cam, zoom, x, y, h);
             // altura del sprite en pantalla ~ 1 nivel de alto (personaje parado)
-            float topY = toScreenY(cam, zoom, zx, zy, zz + 0.75F);
-            float spriteH = anchorY - topY;
+            float spriteH = anchorY - toScreenY(cam, zoom, x, y, h + 0.75F);
             if (spriteH < 10F) spriteH = 80F / zoom;
+            // lejos de cualquier zona de este zombie: ni huesos ni linea de vision
+            if (Math.abs(srcX - anchorX) > spriteH * 1.5F || Math.abs(srcY - anchorY) > spriteH * 2.5F) continue;
+            if (!isValidTarget(z)) continue;
 
             boolean inHead = false;
             if (z.isStanding() && headPoint(z, bone2)) {
-                float hsx = toScreenX(cam, zoom, bone2.x, bone2.y, bone2.z);
-                float hsy = toScreenY(cam, zoom, bone2.x, bone2.y, bone2.z);
-                if (Math.abs(srcX - hsx) <= spriteH * AimState.headHalfW
-                        && Math.abs(srcY - hsy) <= spriteH * AimState.headHalfH) {
-                    inHead = true;
-                }
+                inHead = Math.abs(srcX - toScreenX(cam, zoom, bone2.x, bone2.y, bone2.z)) <= spriteH * tune.headWidth
+                        && Math.abs(srcY - toScreenY(cam, zoom, bone2.x, bone2.y, bone2.z)) <= spriteH * tune.headHeight;
             }
-            boolean inBody = false;
-            if (!inHead) {
-                float halfW = spriteH * AimState.hitboxWidth * 0.5F;
-                float top = anchorY - spriteH * AimState.hitboxHeight;
-                float bottom = anchorY + spriteH * AimState.hitboxDown;
-                inBody = srcX >= anchorX - halfW && srcX <= anchorX + halfW && srcY >= top && srcY <= bottom;
-            }
-            if (inHead || inBody) {
-                boolean isSticky = z.getID() == stickyPrev;
-                if (isSticky || hit == null) {
-                    hit = z;
-                    hitHead = inHead;
-                    // tracking: cuanto se movio el zombie en pantalla desde el frame anterior
-                    float prevX = z.getLastX();
-                    float prevY = z.getLastY();
-                    float prevZ = z.getLastZ();
-                    float psx = toScreenX(cam, zoom, prevX, prevY, prevZ);
-                    float psy = toScreenY(cam, zoom, prevX, prevY, prevZ);
-                    trackDX = anchorX - psx;
-                    trackDY = anchorY - psy;
-                    hasTrack = Math.abs(trackDX) < 40F && Math.abs(trackDY) < 40F;
-                    if (isSticky) break;
-                }
-            }
+            boolean inBody = Math.abs(srcX - anchorX) <= spriteH * tune.bodyWidth * 0.5F
+                    && srcY >= anchorY - spriteH * tune.bodyHeight && srcY <= anchorY + spriteH * tune.bodyDown;
+            if (!inHead && !inBody || !player.CanSee(z)) continue;
+            hit = z;
+            hitHead = inHead;
+            hitD2 = d2;
+            // tracking: cuanto se movio el zombie en pantalla desde el frame anterior
+            float trackX = anchorX - toScreenX(cam, zoom, z.getLastX(), z.getLastY(), z.getLastZ());
+            float trackY = anchorY - toScreenY(cam, zoom, z.getLastX(), z.getLastY(), z.getLastZ());
+            AimState.pendingTrack[p] = Math.abs(trackX) < 40F && Math.abs(trackY) < 40F;
+            AimState.pendingTrackDX[p] = trackX;
+            AimState.pendingTrackDY[p] = trackY;
+            if (sticky) break;
         }
 
-        if (hit == null) {
-            AimState.stickyId[p] = -1;
-            outTargetX = tx;
-            outTargetY = ty;
-            return changed;
-        }
-        AimState.stickyId[p] = hit.getID();
-        AimState.inZone[p] = true;
-        AimState.inHead[p] = hitHead;
-        float slowX = hitHead ? AimState.slowdownHead : AimState.slowdownX;
-        float slowY = hitHead ? AimState.slowdownHead : AimState.slowdownY;
-        if (!hitHead && ty < srcY) {
-            slowY = 1.0F - (1.0F - slowY) * (1.0F - AimState.upResist);
-        }
+        AimState.stickyId[p] = hit == null ? -1 : hit.getID();
+        if (hit == null) return false;
+        float slowX = 1F - (hitHead ? tune.assistHead : tune.assistX);
+        float slowY = 1F - (hitHead ? tune.assistHead : tune.assistY);
+        if (!hitHead && ty < srcY) slowY = 1F - (1F - slowY) * (1F - tune.upResist);
         outTargetX = srcX + (tx - srcX) * slowX;
         outTargetY = srcY + (ty - srcY) * slowY;
-        if (hasTrack) {
-            AimState.pendingTrack[p] = true;
-            AimState.pendingTrackDX[p] = trackDX;
-            AimState.pendingTrackDY[p] = trackDY;
-            AimState.tracking[p] = true;
-        }
         return true;
     }
 
     // ------------------------------------------------------------------ onExit
-    public static void onExit(IsoPlayer player, Vector2 src, float centerX, float centerY, Vector2 out) {
-        if (disabledByErrors || player == null || out == null || src == null) return;
+    public static void onExit(IsoPlayer player, float centerX, float centerY, Vector2 out) {
+        if (disabledByErrors || player == null || out == null) return;
         int p = AimState.idx(player.getIndex());
-        if (p < 0 || !AimState.applyOverride || !AimState.aiming[p]) return;
+        if (p < 0 || !AimState.aiming[p]) return;
         try {
+            Tuning tune = AimState.tuning[p];
             long now = System.currentTimeMillis();
-            float dt = 0.016F;
             long last = AimState.lastFrameMs[p];
-            if (last != 0L) {
-                float raw = (float) (now - last) / 1000.0F;
-                dt = raw < 0.005F ? 0.005F : (raw > 0.05F ? 0.05F : raw);
-            }
+            float dt = last == 0L ? 0.016F : Math.max(0.005F, Math.min(0.05F, (now - last) / 1000.0F));
             AimState.lastFrameMs[p] = now;
+            float srcX = AimState.srcX[p];
+            float srcY = AimState.srcY[p];
 
             if (AimState.pendingLock[p]) {
                 // B41: el reticulo va rapido hacia el blanco elegido (y lo sigue si se mueve)
-                float k = AimState.lockSnap * (dt / 0.016F);
-                if (k > 1F) k = 1F;
-                float lx = AimState.lockScreenX[p];
-                float ly = AimState.lockScreenY[p];
-                out.x = src.x + (lx - src.x) * k;
-                out.y = src.y + (ly - src.y) * k;
+                float k = Math.min(1F, tune.lockSnap * (dt / 0.016F));
+                out.x = srcX + (AimState.lockScreenX[p] - srcX) * k;
+                out.y = srcY + (AimState.lockScreenY[p] - srcY) * k;
                 return;
             }
 
-            if (AimState.recenterResist > 0.001F) {
-                float dx = out.x - src.x;
-                float dy = out.y - src.y;
-                float toCx = centerX - src.x;
-                float toCy = centerY - src.y;
-                float len = (float) Math.sqrt(toCx * toCx + toCy * toCy);
+            if (tune.recenter > 0.001F) {
+                float dx = out.x - srcX;
+                float dy = out.y - srcY;
+                float ux = centerX - srcX;
+                float uy = centerY - srcY;
+                float len = (float) Math.sqrt(ux * ux + uy * uy);
                 if (len > 0.001F) {
-                    float ux = toCx / len;
-                    float uy = toCy / len;
+                    ux /= len;
+                    uy /= len;
                     float radial = dx * ux + dy * uy;
                     if (radial > 0F) {
-                        dx -= ux * radial * AimState.recenterResist;
-                        dy -= uy * radial * AimState.recenterResist;
+                        out.x -= ux * radial * tune.recenter;
+                        out.y -= uy * radial * tune.recenter;
                     }
                 }
-                out.x = src.x + dx;
-                out.y = src.y + dy;
             }
             if (AimState.pendingTrack[p]) {
-                out.x += AimState.pendingTrackDX[p] * AimState.trackingFactor;
-                out.y += AimState.pendingTrackDY[p] * AimState.trackingFactor;
+                out.x += AimState.pendingTrackDX[p] * tune.track;
+                out.y += AimState.pendingTrackDY[p] * tune.track;
             }
         } catch (Throwable t) {
             fail("onExit", t);
@@ -359,33 +319,33 @@ public final class AimLogic {
         return (IsoUtils.YToScreen(x + cam.fixJigglyModelsSquareX, y + cam.fixJigglyModelsSquareY, z, 0) - cam.getOffY()) / zoom;
     }
 
+    private static float zoomOf(PlayerCamera cam) {
+        return cam.zoom <= 0F ? 1F : cam.zoom;
+    }
+
+    /** Coseno del angulo entre (vx, vy) y la direccion del stick; pegado al centro cuenta como alineado. */
+    private static float cosTo(float vx, float vy, float dirX, float dirY) {
+        float len = (float) Math.sqrt(vx * vx + vy * vy);
+        return len < 4F ? 1F : (vx * dirX + vy * dirY) / len;
+    }
+
     /** Punto a apuntar: pecho si esta parado (o cabeza si la opcion lo pide), columna si esta en el piso. */
-    private static boolean aimPoint(IsoZombie z, Vector3 out) {
+    private static void aimPoint(IsoZombie z, boolean head, Vector3 out) {
         boolean standing = z.isStanding() && !z.isProne() && !z.isCrawling();
-        if (!standing) {
-            CombatManager.getBoneWorldPos(z, "Bip01_Spine", out);
-            if (!finite(out)) out.set(z.getX(), z.getY(), z.getZ() + 0.05F);
-            return true;
-        }
-        if (AimState.lockHead && headPoint(z, out)) return true;
+        if (standing && head && headPoint(z, out)) return;
         CombatManager.getBoneWorldPos(z, "Bip01_Spine", out);
-        headPoint(z, bone2);
-        if (finite(out) && finite(bone2)) {
+        if (!finite(out)) {
+            out.set(z.getX(), z.getY(), z.getZ() + (standing ? 0.45F : 0.05F));
+        } else if (standing && headPoint(z, bone2)) {
             // pecho = 60% del camino entre columna baja y cabeza
             out.set(out.x + (bone2.x - out.x) * 0.6F, out.y + (bone2.y - out.y) * 0.6F, out.z + (bone2.z - out.z) * 0.6F);
-            return true;
         }
-        if (finite(out)) return true;
-        out.set(z.getX(), z.getY(), z.getZ() + 0.45F);
-        return true;
     }
 
     private static boolean headPoint(IsoZombie z, Vector3 out) {
         CombatManager.getBoneWorldPos(z, "Bip01_Head", out);
         if (!finite(out)) return false;
-        // el hueso "Head" esta en el cuello: subir un poco (offset configurable)
-        float off = AimState.headOffset;
-        if (off > 0.001F) out.z += 0.06F * off;
+        out.z += 0.06F; // el hueso "Head" esta en el cuello
         return true;
     }
 

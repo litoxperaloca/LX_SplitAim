@@ -1,0 +1,217 @@
+{
+  "UI_LXSA_name": {
+    "EN": "LX Split Aim (controller aim, split-screen)",
+    "ES": "LX Split Aim (apuntado con mando, pantalla dividida)",
+    "RU": "LX Split Aim (прицеливание с геймпада, разделённый экран)"
+  },
+  "UI_LXSA_desc": {
+    "EN": "Split-screen fork of [B42] Controller Aim Assist (MIT). Works for every local player. Hold the aim trigger and push the right stick.",
+    "ES": "Fork para pantalla dividida de [B42] Controller Aim Assist (MIT). Funciona para todos los jugadores locales. Mantener el gatillo de apuntar y mover el stick derecho.",
+    "RU": "Версия Controller Aim Assist (B42) (MIT) для разделённого экрана. Работает для каждого локального игрока. Удерживайте курок прицеливания и двигайте правый стик."
+  },
+  "UI_LXSA_enable": {
+    "EN": "Enable aim assist",
+    "ES": "Activar asistencia de apuntado",
+    "RU": "Включить помощь прицеливания"
+  },
+  "UI_LXSA_enable_tip": {
+    "EN": "Master switch. Off = the mod does nothing.",
+    "ES": "Interruptor general. Apagado = el mod no hace nada.",
+    "RU": "Главный переключатель. Выключено — мод ничего не делает."
+  },
+  "UI_LXSA_no_java": {
+    "EN": "LX Split Aim: ZombieBuddy did not load its Java part, so aim assist does nothing. Restart the game and allow LX_SplitAim when ZombieBuddy asks.",
+    "ES": "LX Split Aim: ZombieBuddy no cargó su parte Java, así que la asistencia no hace nada. Reinicia el juego y acepta LX_SplitAim cuando ZombieBuddy pregunte.",
+    "RU": "LX Split Aim: ZombieBuddy не загрузил Java-часть, поэтому помощь прицеливания не работает. Перезапустите игру и разрешите LX_SplitAim, когда ZombieBuddy спросит."
+  },
+  "UI_LXSA_profile": {
+    "EN": "Player %1 profile",
+    "ES": "Perfil del jugador %1",
+    "RU": "Профиль игрока %1"
+  },
+  "UI_LXSA_profile_tip": {
+    "EN": "How strong the assist is for that player. Custom uses the sliders below.",
+    "ES": "Cuánta ayuda recibe ese jugador. «A medida» usa los controles de más abajo.",
+    "RU": "Насколько сильна помощь для этого игрока. «Своя настройка» использует ползунки ниже."
+  },
+  "UI_LXSA_profile_off": {
+    "EN": "Off",
+    "ES": "Apagado",
+    "RU": "Выключено"
+  },
+  "UI_LXSA_profile_soft": {
+    "EN": "Soft",
+    "ES": "Suave",
+    "RU": "Слабая"
+  },
+  "UI_LXSA_profile_normal": {
+    "EN": "Normal",
+    "ES": "Normal",
+    "RU": "Обычная"
+  },
+  "UI_LXSA_profile_strong": {
+    "EN": "Strong",
+    "ES": "Fuerte",
+    "RU": "Сильная"
+  },
+  "UI_LXSA_profile_custom": {
+    "EN": "Custom",
+    "ES": "A medida",
+    "RU": "Своя настройка"
+  },
+  "UI_LXSA_custom_title": {
+    "EN": "Custom profile",
+    "ES": "Perfil a medida",
+    "RU": "Своя настройка"
+  },
+  "UI_LXSA_lock": {
+    "EN": "B41-style lock-on",
+    "ES": "Fijar blanco estilo B41",
+    "RU": "Захват цели в стиле B41"
+  },
+  "UI_LXSA_lock_tip": {
+    "EN": "Push the right stick toward a zombie and the reticle locks onto its body, solving height automatically (zombies on the floor, crawling, or on another level).",
+    "ES": "Apunta el stick derecho hacia un zombi y el retículo se fija en su cuerpo, resolviendo la altura sola (zombis en el piso, arrastrándose o en otro nivel).",
+    "RU": "Наклоните правый стик в сторону зомби, и прицел захватит его тело, автоматически решая вопрос высоты: зомби на полу, ползущие или на другом этаже."
+  },
+  "UI_LXSA_cone": {
+    "EN": "Lock-on cone (degrees)",
+    "ES": "Cono de selección (grados)",
+    "RU": "Угол захвата (градусы)"
+  },
+  "UI_LXSA_cone_tip": {
+    "EN": "How far from the stick direction a zombie can be to get picked. Bigger = easier, smaller = more precise.",
+    "ES": "Cuánto puede apartarse un zombi de la dirección del stick para ser elegido. Más grande = más fácil, más chico = más preciso.",
+    "RU": "Насколько далеко от направления стика может быть зомби, чтобы его выбрали. Больше — проще, меньше — точнее."
+  },
+  "UI_LXSA_snap": {
+    "EN": "Lock-on speed",
+    "ES": "Velocidad de fijado",
+    "RU": "Скорость захвата"
+  },
+  "UI_LXSA_snap_tip": {
+    "EN": "How fast the reticle travels to the chosen zombie. 1.0 = instant.",
+    "ES": "Qué tan rápido viaja el retículo al zombi elegido. 1.0 = instantáneo.",
+    "RU": "Как быстро прицел перемещается к выбранному зомби. 1.0 — мгновенно."
+  },
+  "UI_LXSA_levels": {
+    "EN": "Max floors up/down",
+    "ES": "Máximo de pisos arriba/abajo",
+    "RU": "Максимум этажей вверх/вниз"
+  },
+  "UI_LXSA_levels_tip": {
+    "EN": "How many floors above/below can be targeted, with or without lock-on. 0 = same floor only.",
+    "ES": "Cuántos pisos por encima o por debajo se pueden apuntar, con fijado o sin él. 0 = solo el mismo piso.",
+    "RU": "На сколько этажей выше или ниже можно целиться, с захватом и без него. 0 = только тот же этаж."
+  },
+  "UI_LXSA_head": {
+    "EN": "Lock on the head",
+    "ES": "Fijar en la cabeza",
+    "RU": "Захват головы"
+  },
+  "UI_LXSA_head_tip": {
+    "EN": "Aim at the head instead of the chest (more damage, misses more).",
+    "ES": "Apunta a la cabeza en vez del pecho (más daño, falla más).",
+    "RU": "Целиться в голову вместо груди: больше урона, больше промахов."
+  },
+  "UI_LXSA_marker": {
+    "EN": "Show lock-on marker",
+    "ES": "Mostrar marcador de blanco",
+    "RU": "Показывать маркер захвата"
+  },
+  "UI_LXSA_marker_tip": {
+    "EN": "Draws small brackets on the locked target in each player's screen.",
+    "ES": "Dibuja esquinas sobre el blanco fijado, en la pantalla de cada jugador.",
+    "RU": "Рисует небольшие уголки на захваченной цели на экране каждого игрока."
+  },
+  "UI_LXSA_assist_x": {
+    "EN": "Soft-snap horizontal strength",
+    "ES": "Fuerza de imán horizontal",
+    "RU": "Сила мягкого довода по горизонтали"
+  },
+  "UI_LXSA_assist_y": {
+    "EN": "Soft-snap vertical strength",
+    "ES": "Fuerza de imán vertical",
+    "RU": "Сила мягкого довода по вертикали"
+  },
+  "UI_LXSA_assist_head": {
+    "EN": "Soft-snap head strength",
+    "ES": "Fuerza de imán en la cabeza",
+    "RU": "Сила мягкого довода по голове"
+  },
+  "UI_LXSA_assist_tip": {
+    "EN": "Used when lock-on is off or no zombie is in the cone. Higher = stickier.",
+    "ES": "Se usa cuando el fijado está apagado o no hay zombi en el cono. Más alto = más pegajoso.",
+    "RU": "Используется, когда захват выключен или зомби нет в конусе. Больше — сильнее липнет."
+  },
+  "UI_LXSA_up": {
+    "EN": "Pull-up easing (body to head)",
+    "ES": "Facilidad para subir (cuerpo a cabeza)",
+    "RU": "Смягчение при движении вверх (с тела на голову)"
+  },
+  "UI_LXSA_up_tip": {
+    "EN": "Weakens the body snap when you push up, to reach the head.",
+    "ES": "Debilita el imán del cuerpo al empujar hacia arriba, para llegar a la cabeza.",
+    "RU": "Ослабляет притяжение к телу, когда вы ведёте стик вверх, чтобы достать до головы."
+  },
+  "UI_LXSA_track": {
+    "EN": "Follow moving zombie",
+    "ES": "Seguir al zombi que se mueve",
+    "RU": "Следовать за движущимся зомби"
+  },
+  "UI_LXSA_track_tip": {
+    "EN": "How much the reticle follows a snapped zombie that moves.",
+    "ES": "Cuánto acompaña el retículo a un zombi enganchado que camina.",
+    "RU": "Насколько прицел следует за захваченным зомби, когда тот движется."
+  },
+  "UI_LXSA_body_w": {
+    "EN": "Body zone width",
+    "ES": "Ancho de zona del cuerpo",
+    "RU": "Ширина зоны тела"
+  },
+  "UI_LXSA_body_h": {
+    "EN": "Body zone height",
+    "ES": "Alto de zona del cuerpo",
+    "RU": "Высота зоны тела"
+  },
+  "UI_LXSA_body_d": {
+    "EN": "Body zone downward extension",
+    "ES": "Extensión hacia abajo de la zona del cuerpo",
+    "RU": "Продление зоны тела вниз"
+  },
+  "UI_LXSA_head_w": {
+    "EN": "Head zone width",
+    "ES": "Ancho de zona de la cabeza",
+    "RU": "Ширина зоны головы"
+  },
+  "UI_LXSA_head_h": {
+    "EN": "Head zone height",
+    "ES": "Alto de zona de la cabeza",
+    "RU": "Высота зоны головы"
+  },
+  "UI_LXSA_zone_tip": {
+    "EN": "Soft-snap zone size (fraction of the zombie's on-screen height).",
+    "ES": "Tamaño de la zona de imán (fracción de la altura del zombi en pantalla).",
+    "RU": "Размер зоны мягкого довода (доля от экранной высоты зомби)."
+  },
+  "UI_LXSA_recenter": {
+    "EN": "Recenter resistance",
+    "ES": "Resistencia a volver al centro",
+    "RU": "Сопротивление возврату в центр"
+  },
+  "UI_LXSA_recenter_tip": {
+    "EN": "Stops the reticle from springing back to the player when you ease the stick. 0 = like the game.",
+    "ES": "Evita que el retículo vuelva de golpe al jugador cuando aflojas el stick. 0 = como el juego.",
+    "RU": "Не даёт прицелу резко возвращаться к игроку, когда вы отпускаете стик. 0 = как в игре."
+  },
+  "UI_LXSA_curve": {
+    "EN": "Stick curve",
+    "ES": "Curva del stick",
+    "RU": "Кривая стика"
+  },
+  "UI_LXSA_curve_tip": {
+    "EN": "1.0 = vanilla. Higher = finer small movements, faster large movements.",
+    "ES": "1.0 = como el juego. Más alto = movimientos chicos más finos, grandes más rápidos.",
+    "RU": "1.0 — как в оригинале. Больше — точнее мелкие движения, быстрее крупные."
+  }
+}
